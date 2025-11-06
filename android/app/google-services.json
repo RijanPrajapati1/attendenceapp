@@ -1,0 +1,48 @@
+{
+  "project_info": {
+    "project_number": "459623844697",
+    "project_id": "attendenceapp-976fb",
+    "storage_bucket": "attendenceapp-976fb.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:459623844697:android:6447982191ad7f5c9b5a48",
+        "android_client_info": {
+          "package_name": "com.android.application"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyCLfoI2gdUD2XxYuSePPN6FZOv2W47pkiM"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    },
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:459623844697:android:d22b2ac8389f24f19b5a48",
+        "android_client_info": {
+          "package_name": "com.rijan.attendenceapp"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyCLfoI2gdUD2XxYuSePPN6FZOv2W47pkiM"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
