@@ -4,6 +4,7 @@ import 'package:fluttertoast/fluttertoast.dart';
 
 class StaffPage extends StatefulWidget {
   const StaffPage({super.key});
+
   @override
   State<StaffPage> createState() => _StaffPageState();
 }
@@ -11,6 +12,9 @@ class StaffPage extends StatefulWidget {
 class _StaffPageState extends State<StaffPage> {
   List<Map<String, dynamic>> userList = [];
   List<Map<String, dynamic>> staffList = [];
+  int presentCount = 0;
+  int absentCount = 0;
+
   final positionController = TextEditingController();
 
   @override
@@ -19,12 +23,25 @@ class _StaffPageState extends State<StaffPage> {
     loadData();
   }
 
-  void loadData() async {
+  Future<void> loadData() async {
     final users = await DatabaseHelper.instance.getAllUsers();
     final staff = await DatabaseHelper.instance.getAllStaff();
+
+    int pCount = 0;
+    int aCount = 0;
+    for (var s in staff) {
+      if (s['present'] == 1) {
+        pCount++;
+      } else {
+        aCount++;
+      }
+    }
+
     setState(() {
       userList = users;
       staffList = staff;
+      presentCount = pCount;
+      absentCount = aCount;
     });
   }
 
@@ -45,6 +62,7 @@ class _StaffPageState extends State<StaffPage> {
 
   void deleteStaff(int staffId) async {
     await DatabaseHelper.instance.deleteStaff(staffId);
+    Fluttertoast.showToast(msg: "Staff deleted");
     loadData();
   }
 
@@ -54,10 +72,10 @@ class _StaffPageState extends State<StaffPage> {
       context: context,
       builder: (_) {
         return AlertDialog(
-          title: Text("Edit Position"),
+          title: const Text("Edit Position"),
           content: TextField(
             controller: positionController,
-            decoration: InputDecoration(labelText: "Position"),
+            decoration: const InputDecoration(labelText: "Position"),
           ),
           actions: [
             ElevatedButton(
@@ -69,11 +87,11 @@ class _StaffPageState extends State<StaffPage> {
                 Navigator.pop(context);
                 loadData();
               },
-              child: Text("Save"),
+              child: const Text("Save"),
             ),
-            ElevatedButton(
+            TextButton(
               onPressed: () => Navigator.pop(context),
-              child: Text("Cancel"),
+              child: const Text("Cancel"),
             ),
           ],
         );
@@ -84,60 +102,71 @@ class _StaffPageState extends State<StaffPage> {
   Widget buildUserCard(Map<String, dynamic> user) {
     final staff = getStaffByUserId(user['id']);
     final isStaff = staff != null;
+
     return Card(
-      margin: EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+      margin: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
       elevation: 3,
-      child: ListTile(
-        contentPadding: EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-        title: Text(
-          user['name'],
-          style: TextStyle(fontWeight: FontWeight.bold),
-        ),
-        subtitle: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            SizedBox(height: 4),
-            Text("Email: ${user['email']}"),
-            Text("Phone: ${user['phone']}"),
-            Text("Address: ${user['address']}"),
-            if (isStaff) Text("Position: ${staff['position']}"),
-          ],
-        ),
-        leading: isStaff
-            ? IconButton(
-                icon: Icon(
-                  staff['present'] == 1
-                      ? Icons.check_circle
-                      : Icons.circle_outlined,
-                  color: staff['present'] == 1 ? Colors.green : Colors.grey,
+      child: Padding(
+        padding: const EdgeInsets.all(8.0),
+        child: ListTile(
+          contentPadding: const EdgeInsets.symmetric(
+            horizontal: 8,
+            vertical: 4,
+          ),
+          title: Text(
+            user['name'],
+            style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 16),
+          ),
+          subtitle: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text("Email: ${user['email']}"),
+              Text("Phone: ${user['phone']}"),
+              Text("Address: ${user['address']}"),
+              if (isStaff)
+                Text(
+                  "Position: ${staff['position']}",
+                  style: const TextStyle(fontWeight: FontWeight.w500),
                 ),
-                onPressed: () =>
-                    togglePresent(staff['staffId'], staff['present']),
-              )
-            : null,
-        trailing: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            if (isStaff)
-              IconButton(
-                icon: Icon(Icons.edit, color: Colors.orange),
-                onPressed: () =>
-                    editPosition(staff['staffId'], staff['position']),
-              ),
-            if (isStaff)
-              IconButton(
-                icon: Icon(Icons.delete, color: Colors.red),
-                onPressed: () => deleteStaff(staff['staffId']),
-              ),
-          ],
+            ],
+          ),
+          leading: isStaff
+              ? IconButton(
+                  icon: Icon(
+                    staff['present'] == 1
+                        ? Icons.check_circle
+                        : Icons.circle_outlined,
+                    color: staff['present'] == 1
+                        ? Colors.green
+                        : Colors.grey[400],
+                  ),
+                  onPressed: () =>
+                      togglePresent(staff['staffId'], staff['present']),
+                )
+              : const Icon(Icons.person_outline, color: Colors.grey),
+          trailing: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              if (isStaff)
+                IconButton(
+                  icon: const Icon(Icons.edit, color: Colors.orange),
+                  onPressed: () =>
+                      editPosition(staff['staffId'], staff['position']),
+                ),
+              if (isStaff)
+                IconButton(
+                  icon: const Icon(Icons.delete, color: Colors.red),
+                  onPressed: () => deleteStaff(staff['staffId']),
+                ),
+            ],
+          ),
         ),
       ),
     );
   }
 
   void registerNewStaff() {
-    // Open a bottom sheet to add a new user and staff
     final nameController = TextEditingController();
     final emailController = TextEditingController();
     final phoneController = TextEditingController();
@@ -148,6 +177,10 @@ class _StaffPageState extends State<StaffPage> {
     showModalBottomSheet(
       context: context,
       isScrollControlled: true,
+      backgroundColor: Colors.white,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+      ),
       builder: (_) {
         return Padding(
           padding: EdgeInsets.only(
@@ -159,37 +192,39 @@ class _StaffPageState extends State<StaffPage> {
           child: SingleChildScrollView(
             child: Column(
               children: [
-                Text(
+                const Text(
                   "Register New Staff",
-                  style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+                  style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold),
                 ),
+                const SizedBox(height: 10),
                 TextField(
                   controller: nameController,
-                  decoration: InputDecoration(labelText: "Name"),
+                  decoration: const InputDecoration(labelText: "Name"),
                 ),
                 TextField(
                   controller: emailController,
-                  decoration: InputDecoration(labelText: "Email"),
+                  decoration: const InputDecoration(labelText: "Email"),
                 ),
                 TextField(
                   controller: phoneController,
-                  decoration: InputDecoration(labelText: "Phone"),
+                  decoration: const InputDecoration(labelText: "Phone"),
                 ),
                 TextField(
                   controller: addressController,
-                  decoration: InputDecoration(labelText: "Address"),
+                  decoration: const InputDecoration(labelText: "Address"),
                 ),
                 TextField(
                   controller: passwordController,
-                  decoration: InputDecoration(labelText: "Password"),
                   obscureText: true,
+                  decoration: const InputDecoration(labelText: "Password"),
                 ),
                 TextField(
                   controller: positionController,
-                  decoration: InputDecoration(labelText: "Position"),
+                  decoration: const InputDecoration(labelText: "Position"),
                 ),
-                SizedBox(height: 16),
-                ElevatedButton(
+                const SizedBox(height: 16),
+                ElevatedButton.icon(
+                  icon: const Icon(Icons.person_add),
                   onPressed: () async {
                     if (nameController.text.isEmpty ||
                         emailController.text.isEmpty ||
@@ -223,9 +258,15 @@ class _StaffPageState extends State<StaffPage> {
                       msg: "Staff registered successfully",
                     );
                   },
-                  child: Text("Register Staff"),
+                  label: const Text("Register Staff"),
+                  style: ElevatedButton.styleFrom(
+                    minimumSize: const Size(double.infinity, 48),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(12),
+                    ),
+                  ),
                 ),
-                SizedBox(height: 20),
+                const SizedBox(height: 20),
               ],
             ),
           ),
@@ -236,19 +277,62 @@ class _StaffPageState extends State<StaffPage> {
 
   @override
   Widget build(BuildContext context) {
+    final deviceHeight = MediaQuery.of(context).size.height;
+    final deviceWidth = MediaQuery.of(context).size.width;
+
     return Scaffold(
-      appBar: AppBar(title: Text("Staff Attendance")),
-      body: userList.isEmpty
-          ? Center(child: Text("No users registered yet"))
-          : ListView.builder(
-              itemCount: userList.length,
-              itemBuilder: (context, index) {
-                return buildUserCard(userList[index]);
-              },
+      appBar: AppBar(
+        title: const Text("Staff Attendance"),
+        backgroundColor: Colors.blue,
+        centerTitle: true,
+      ),
+      body: Column(
+        children: [
+          // Attendance summary
+          Container(
+            width: deviceWidth,
+            padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 16),
+            color: Colors.blue[50],
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.spaceAround,
+              children: [
+                Text(
+                  "Present: $presentCount",
+                  style: const TextStyle(
+                    color: Colors.green,
+                    fontSize: 16,
+                    fontWeight: FontWeight.bold,
+                  ),
+                ),
+                Text(
+                  "Absent: $absentCount",
+                  style: const TextStyle(
+                    color: Colors.red,
+                    fontSize: 16,
+                    fontWeight: FontWeight.bold,
+                  ),
+                ),
+              ],
             ),
+          ),
+
+          // User list
+          Expanded(
+            child: userList.isEmpty
+                ? const Center(child: Text("No users registered yet"))
+                : ListView.builder(
+                    itemCount: userList.length,
+                    itemBuilder: (context, index) {
+                      return buildUserCard(userList[index]);
+                    },
+                  ),
+          ),
+        ],
+      ),
       floatingActionButton: FloatingActionButton(
         onPressed: registerNewStaff,
-        child: Icon(Icons.person_add),
+        backgroundColor: Colors.blue,
+        child: const Icon(Icons.person_add_alt_1),
       ),
     );
   }
